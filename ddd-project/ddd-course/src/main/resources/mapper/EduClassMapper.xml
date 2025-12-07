@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddcourse.mapper.EduClassMapper">
+
+    <resultMap id="EduClassResult" type="com.workorder.dddcourse.domain.entity.EduClass">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="name" column="name"/>
+        <result property="code" column="code"/>
+        <result property="teacher" column="teacher"/>
+        <result property="status" column="status"/>
+        <result property="startDate" column="start_date"/>
+        <result property="endDate" column="end_date"/>
+        <result property="capacity" column="capacity"/>
+        <result property="enrollCount" column="enroll_count"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="lastUpdateBy" column="last_update_by"/>
+        <result property="lastUpdateTime" column="last_update_time"/>
+        <result property="delFlag" column="del_flag"/>
+        <!-- 课程信息 -->
+        <result property="courseName" column="course_name"/>
+    </resultMap>
+
+    <!-- 分页查询班级列表（包含课程信息） -->
+    <select id="selectClassPage" resultMap="EduClassResult">
+        SELECT
+        c.id,
+        c.course_id,
+        c.name,
+        c.code,
+        c.teacher,
+        c.status,
+        c.start_date,
+        c.end_date,
+        c.capacity,
+        c.enroll_count,
+        c.create_by,
+        c.create_time,
+        c.last_update_by,
+        c.last_update_time,
+        c.del_flag,
+        ec.name AS course_name
+        FROM edu_class c
+        LEFT JOIN edu_course ec ON c.course_id = ec.id AND ec.del_flag = 0
+        WHERE c.del_flag = 0
+        <if test="className != null and className != ''">
+            AND c.name LIKE CONCAT('%', #{className}, '%')
+        </if>
+        <if test="courseId != null">
+            AND c.course_id = #{courseId}
+        </if>
+        <if test="teacher != null and teacher != ''">
+            AND c.teacher LIKE CONCAT('%', #{teacher}, '%')
+        </if>
+        <if test="status != null">
+            AND c.status = #{status}
+        </if>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 根据ID查询班级详情（包含课程信息） -->
+    <select id="selectClassWithCourseById" resultMap="EduClassResult">
+        SELECT
+            c.id,
+            c.course_id,
+            c.name,
+            c.code,
+            c.teacher,
+            c.status,
+            c.start_date,
+            c.end_date,
+            c.capacity,
+            c.enroll_count,
+            c.create_by,
+            c.create_time,
+            c.last_update_by,
+            c.last_update_time,
+            c.del_flag,
+            ec.name AS course_name
+        FROM edu_class c
+                 LEFT JOIN edu_course ec ON c.course_id = ec.id AND ec.del_flag = 0
+        WHERE c.id = #{classId} AND c.del_flag = 0
+    </select>
+
+    <!-- 检查班级编码是否唯一 -->
+    <select id="checkClassCodeUnique" resultType="int">
+        SELECT COUNT(*) FROM edu_class
+        WHERE code = #{code} AND del_flag = 0
+        <if test="classId != null">
+            AND id != #{classId}
+        </if>
+    </select>
+
+</mapper>

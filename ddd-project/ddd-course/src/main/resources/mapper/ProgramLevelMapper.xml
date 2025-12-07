@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddcourse.mapper.ProgramLevelMapper">
+
+    <resultMap id="ProgramLevelResult" type="com.workorder.dddcourse.domain.entity.ProgramLevel">
+        <id property="id" column="id"/>
+        <result property="levelCode" column="level_code"/>
+        <result property="levelName" column="level_name"/>
+        <result property="description" column="description"/>
+        <result property="language" column="language"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="category" column="category"/>
+        <result property="content" column="content"/>
+        <result property="inputDescription" column="input_description"/>
+        <result property="outputDescription" column="output_description"/>
+        <result property="sampleInput" column="sample_input"/>
+        <result property="sampleOutput" column="sample_output"/>
+        <result property="hint" column="hint"/>
+        <result property="timeLimit" column="time_limit"/>
+        <result property="memoryLimit" column="memory_limit"/>
+        <result property="passScore" column="pass_score"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="status" column="status"/>
+        <result property="passCount" column="pass_count"/>
+        <result property="submitCount" column="submit_count"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="lastUpdateBy" column="last_update_by"/>
+        <result property="lastUpdateTime" column="last_update_time"/>
+    </resultMap>
+
+    <resultMap id="ProgramLevelDetailVOResult" type="com.workorder.dddcourse.domain.vo.ProgramLevelDetailVO">
+        <id property="id" column="id"/>
+        <result property="levelCode" column="level_code"/>
+        <result property="levelName" column="level_name"/>
+        <result property="description" column="description"/>
+        <result property="language" column="language"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="category" column="category"/>
+        <result property="content" column="content"/>
+        <result property="inputDescription" column="input_description"/>
+        <result property="outputDescription" column="output_description"/>
+        <result property="sampleInput" column="sample_input"/>
+        <result property="sampleOutput" column="sample_output"/>
+        <result property="hint" column="hint"/>
+        <result property="timeLimit" column="time_limit"/>
+        <result property="memoryLimit" column="memory_limit"/>
+        <result property="passScore" column="pass_score"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="status" column="status"/>
+        <result property="passCount" column="pass_count"/>
+        <result property="submitCount" column="submit_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="userPassed" column="user_passed"/>
+        <result property="userBestScore" column="user_best_score"/>
+        <result property="userSubmitCount" column="user_submit_count"/>
+    </resultMap>
+
+    <!-- 分页查询关卡列表 -->
+    <select id="selectLevelPage" resultMap="ProgramLevelResult">
+        SELECT
+            id, level_code, level_name, description, language, difficulty,
+            category, content, input_description, output_description,
+            sample_input, sample_output, hint, time_limit, memory_limit,
+            pass_score, sort_order, status, pass_count, submit_count,
+            create_by, create_time, last_update_by, last_update_time
+        FROM program_level
+        WHERE 1=1
+        <if test="language != null and language != ''">
+            AND language = #{language}
+        </if>
+        <if test="difficulty != null">
+            AND difficulty = #{difficulty}
+        </if>
+        <if test="category != null and category != ''">
+            AND category = #{category}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY sort_order ASC, create_time DESC
+    </select>
+
+    <!-- 查询关卡详情(包含用户进度) -->
+    <select id="selectLevelDetailWithProgress" resultMap="ProgramLevelDetailVOResult">
+        SELECT
+            l.id, l.level_code, l.level_name, l.description, l.language,
+            l.difficulty, l.category, l.content, l.input_description,
+            l.output_description, l.sample_input, l.sample_output, l.hint,
+            l.time_limit, l.memory_limit, l.pass_score, l.sort_order,
+            l.status, l.pass_count, l.submit_count, l.create_time,
+            p.is_passed as user_passed,
+            p.best_score as user_best_score,
+            p.submit_count as user_submit_count
+        FROM program_level l
+        LEFT JOIN program_progress p ON l.id = p.level_id AND p.user_id = #{userId}
+        WHERE l.id = #{levelId}
+    </select>
+
+    <!-- 根据语言查询所有启用的关卡 -->
+    <select id="selectEnabledLevelsByLanguage" resultMap="ProgramLevelResult">
+        SELECT
+            id, level_code, level_name, description, language, difficulty,
+            category, content, input_description, output_description,
+            sample_input, sample_output, hint, time_limit, memory_limit,
+            pass_score, sort_order, status, pass_count, submit_count,
+            create_by, create_time, last_update_by, last_update_time
+        FROM program_level
+        WHERE status = 1
+        <if test="language != null and language != ''">
+            AND language = #{language}
+        </if>
+        ORDER BY sort_order ASC
+    </select>
+
+    <!-- 更新通过人数和提交人数 -->
+    <update id="updateLevelStatistics">
+        UPDATE program_level
+        SET pass_count = (
+                SELECT COUNT(DISTINCT user_id)
+                FROM program_progress
+                WHERE level_id = #{levelId} AND is_passed = 1
+            ),
+            submit_count = (
+                SELECT COUNT(DISTINCT user_id)
+                FROM program_submission
+                WHERE level_id = #{levelId}
+            )
+        WHERE id = #{levelId}
+    </update>
+
+</mapper>

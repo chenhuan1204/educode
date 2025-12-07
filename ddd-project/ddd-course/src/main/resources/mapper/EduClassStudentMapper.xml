@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddcourse.mapper.EduClassStudentMapper">
+
+    <resultMap id="SysUserResult" type="com.workorder.dddframework.domain.entity.SysUser">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="avatar" column="avatar"/>
+        <result property="password" column="password"/>
+        <result property="email" column="email"/>
+        <result property="mobile" column="mobile"/>
+        <!-- TODO: 数据库表中暂时没有 student_no 字段 -->
+        <!-- <result property="studentNo" column="student_no"/> -->
+        <result property="status" column="status"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="lastUpdateBy" column="last_update_by"/>
+        <result property="lastUpdateTime" column="last_update_time"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="deptName" column="dept_name"/>
+    </resultMap>
+
+    <!-- 班级学生列表 -->
+    <select id="selectStudentsByClass" resultMap="SysUserResult">
+        SELECT
+        u.id,
+        u.name,
+        u.nick_name,
+        u.avatar,
+        u.password,
+        u.email,
+        u.mobile,
+        -- u.student_no,
+        u.status,
+        u.dept_id,
+        u.create_by,
+        u.create_time,
+        u.last_update_by,
+        u.last_update_time,
+        u.del_flag,
+        d.name AS dept_name
+        FROM edu_class_student cs
+        INNER JOIN sys_user u ON cs.user_id = u.id AND u.del_flag = 0
+        LEFT JOIN sys_dept d ON u.dept_id = d.id AND d.del_flag = 0
+        WHERE cs.class_id = #{classId}
+          AND cs.del_flag = 0
+        <if test="userName != null and userName != ''">
+            AND (u.name LIKE CONCAT('%', #{userName}, '%') OR u.nick_name LIKE CONCAT('%', #{userName}, '%'))
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 候选学生（角色为student，且未加入同一课程的任何班级） -->
+    <select id="selectCandidateStudentsByCourse" resultMap="SysUserResult">
+        SELECT
+            u.id,
+            u.name,
+            u.nick_name,
+            u.avatar,
+            u.password,
+            u.email,
+            u.mobile,
+        -- u.student_no,
+            u.status,
+            u.dept_id,
+            u.create_by,
+            u.create_time,
+            u.last_update_by,
+            u.last_update_time,
+            u.del_flag,
+            d.name AS dept_name
+        FROM sys_user u
+                 LEFT JOIN sys_dept d ON u.dept_id = d.id AND d.del_flag = 0
+                 INNER JOIN sys_user_role ur ON u.id = ur.user_id
+                 INNER JOIN sys_role r ON ur.role_id = r.id
+        WHERE u.del_flag = 0
+          AND r.del_flag = 0
+          AND r.code = 'student'
+          AND NOT EXISTS (
+              SELECT 1 FROM edu_class_student cs
+              WHERE cs.user_id = u.id
+                AND cs.course_id = #{courseId}
+                AND cs.del_flag = 0
+          )
+        <if test="userName != null and userName != ''">
+            AND (u.name LIKE CONCAT('%', #{userName}, '%') OR u.nick_name LIKE CONCAT('%', #{userName}, '%'))
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 校验学生是否已在同一课程中任一班级 -->
+    <select id="checkStudentExistsInCourse" resultType="int">
+        SELECT COUNT(*) FROM edu_class_student
+        WHERE course_id = #{courseId}
+          AND user_id = #{userId}
+          AND del_flag = 0
+    </select>
+
+    <!-- 校验用户是否拥有学生角色 -->
+    <select id="checkUserHasStudentRole" resultType="int">
+        SELECT COUNT(*)
+        FROM sys_role r
+                 INNER JOIN sys_user_role ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId}
+          AND r.code = #{roleCode}
+          AND r.del_flag = 0
+    </select>
+
+    <!-- 批量添加学生到班级 -->
+    <insert id="batchInsertClassStudents">
+        INSERT INTO edu_class_student (class_id, course_id, user_id, join_time, create_by, create_time, last_update_by, last_update_time, del_flag)
+        VALUES
+        <foreach collection="userIds" item="uid" separator="," >
+            (#{classId}, #{courseId}, #{uid}, NOW(), #{operator}, NOW(), #{operator}, NOW(), 0)
+        </foreach>
+    </insert>
+
+    <!-- 批量从班级移除学生（物理删除） -->
+    <delete id="batchDeleteClassStudents">
+        DELETE FROM edu_class_student
+        WHERE class_id = #{classId}
+          AND user_id IN
+          <foreach collection="userIds" item="uid" open="(" close=")" separator="," >
+              #{uid}
+          </foreach>
+    </delete>
+
+    <!-- 校验用户是否在指定班级 -->
+    <select id="checkUserInClass" resultType="int">
+        SELECT COUNT(*) FROM edu_class_student
+        WHERE class_id = #{classId}
+          AND user_id = #{userId}
+          AND del_flag = 0
+    </select>
+
+</mapper>

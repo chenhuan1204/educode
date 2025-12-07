@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddcourse.mapper.EduCourseMapper">
+
+    <resultMap id="EduCourseResult" type="com.workorder.dddcourse.domain.entity.EduCourse">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="code" column="code"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="leader" column="leader"/>
+        <result property="image" column="image"/>
+        <result property="courseType" column="course_type"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="credit" column="credit"/>
+        <result property="hours" column="hours"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="lastUpdateBy" column="last_update_by"/>
+        <result property="lastUpdateTime" column="last_update_time"/>
+        <result property="delFlag" column="del_flag"/>
+        <!-- 部门信息 -->
+        <result property="deptName" column="dept_name"/>
+    </resultMap>
+
+    <!-- 分页查询课程列表（包含部门信息） -->
+    <select id="selectCoursePage" resultMap="EduCourseResult">
+        SELECT
+        c.id,
+        c.name,
+        c.code,
+        c.dept_id,
+        c.leader,
+        c.image,
+        c.course_type,
+        c.description,
+        c.status,
+        c.credit,
+        c.hours,
+        c.create_by,
+        c.create_time,
+        c.last_update_by,
+        c.last_update_time,
+        c.del_flag,
+        d.name as dept_name
+        FROM edu_course c
+        LEFT JOIN sys_dept d ON c.dept_id = d.id AND d.del_flag = 0
+        WHERE c.del_flag = 0
+        <if test="courseName != null and courseName != ''">
+            AND c.name LIKE CONCAT('%', #{courseName}, '%')
+        </if>
+        <if test="deptId != null">
+            AND c.dept_id = #{deptId}
+        </if>
+        <if test="courseType != null and courseType != ''">
+            AND c.course_type = #{courseType}
+        </if>
+        <if test="status != null">
+            AND c.status = #{status}
+        </if>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 根据ID查询课程详情（包含部门信息） -->
+    <select id="selectCourseWithDeptById" resultMap="EduCourseResult">
+        SELECT
+            c.id,
+            c.name,
+            c.code,
+            c.dept_id,
+            c.leader,
+            c.image,
+            c.course_type,
+            c.description,
+            c.status,
+            c.credit,
+            c.hours,
+            c.create_by,
+            c.create_time,
+            c.last_update_by,
+            c.last_update_time,
+            c.del_flag,
+            d.name as dept_name
+        FROM edu_course c
+                 LEFT JOIN sys_dept d ON c.dept_id = d.id AND d.del_flag = 0
+        WHERE c.id = #{courseId} AND c.del_flag = 0
+    </select>
+
+    <!-- 检查课程编码是否唯一 -->
+    <select id="checkCourseCodeUnique" resultType="int">
+        SELECT COUNT(*) FROM edu_course
+        WHERE code = #{code} AND del_flag = 0
+        <if test="courseId != null">
+            AND id != #{courseId}
+        </if>
+    </select>
+
+</mapper>

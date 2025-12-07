@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddcourse.mapper.ProgramProgressMapper">
+
+    <resultMap id="ProgramProgressResult" type="com.workorder.dddcourse.domain.entity.ProgramProgress">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="levelId" column="level_id"/>
+        <result property="isPassed" column="is_passed"/>
+        <result property="bestScore" column="best_score"/>
+        <result property="submitCount" column="submit_count"/>
+        <result property="passTime" column="pass_time"/>
+        <result property="lastSubmitTime" column="last_submit_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="lastUpdateBy" column="last_update_by"/>
+        <result property="lastUpdateTime" column="last_update_time"/>
+    </resultMap>
+
+    <!-- 查询用户进度 -->
+    <select id="selectByUserAndLevel" resultMap="ProgramProgressResult">
+        SELECT
+            id, user_id, username, level_id, is_passed, best_score,
+            submit_count, pass_time, last_submit_time,
+            create_by, create_time, last_update_by, last_update_time
+        FROM program_progress
+        WHERE user_id = #{userId} AND level_id = #{levelId}
+    </select>
+
+    <!-- 查询用户的所有进度 -->
+    <select id="selectByUserId" resultMap="ProgramProgressResult">
+        SELECT
+            id, user_id, username, level_id, is_passed, best_score,
+            submit_count, pass_time, last_submit_time,
+            create_by, create_time, last_update_by, last_update_time
+        FROM program_progress
+        WHERE user_id = #{userId}
+        ORDER BY last_submit_time DESC
+    </select>
+
+    <!-- 更新或插入用户进度 -->
+    <insert id="upsertProgress">
+        INSERT INTO program_progress (
+            user_id, username, level_id, is_passed, best_score,
+            submit_count, pass_time, last_submit_time,
+            create_by, create_time, last_update_by, last_update_time
+        ) VALUES (
+            #{userId}, #{username}, #{levelId}, #{isPassed}, #{bestScore},
+            #{submitCount}, #{passTime}, #{lastSubmitTime},
+            #{createBy}, #{createTime}, #{lastUpdateBy}, #{lastUpdateTime}
+        )
+        ON DUPLICATE KEY UPDATE
+            is_passed = VALUES(is_passed),
+            best_score = VALUES(best_score),
+            submit_count = VALUES(submit_count),
+            pass_time = VALUES(pass_time),
+            last_submit_time = VALUES(last_submit_time),
+            last_update_by = VALUES(last_update_by),
+            last_update_time = VALUES(last_update_time)
+    </insert>
+
+</mapper>

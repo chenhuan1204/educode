@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddcourse.mapper.ProgramSubmissionMapper">
+
+    <resultMap id="ProgramSubmissionResult" type="com.workorder.dddcourse.domain.entity.ProgramSubmission">
+        <id property="id" column="id"/>
+        <result property="levelId" column="level_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="language" column="language"/>
+        <result property="code" column="code"/>
+        <result property="status" column="status"/>
+        <result property="score" column="score"/>
+        <result property="runtime" column="runtime"/>
+        <result property="memoryUsed" column="memory_used"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="passedCases" column="passed_cases"/>
+        <result property="totalCases" column="total_cases"/>
+        <result property="judgeDetail" column="judge_detail"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="lastUpdateBy" column="last_update_by"/>
+        <result property="lastUpdateTime" column="last_update_time"/>
+    </resultMap>
+
+    <resultMap id="ProgramSubmissionVOResult" type="com.workorder.dddcourse.domain.vo.ProgramSubmissionVO">
+        <id property="id" column="id"/>
+        <result property="levelId" column="level_id"/>
+        <result property="levelName" column="level_name"/>
+        <result property="userId" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="language" column="language"/>
+        <result property="code" column="code"/>
+        <result property="status" column="status"/>
+        <result property="statusText" column="status_text"/>
+        <result property="score" column="score"/>
+        <result property="runtime" column="runtime"/>
+        <result property="memoryUsed" column="memory_used"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="passedCases" column="passed_cases"/>
+        <result property="totalCases" column="total_cases"/>
+        <result property="judgeDetail" column="judge_detail"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <!-- 分页查询用户提交记录 -->
+    <select id="selectUserSubmissionPage" resultMap="ProgramSubmissionVOResult">
+        SELECT
+            s.id, s.level_id, s.user_id, s.username, s.language,
+            s.code, s.status, s.score, s.runtime, s.memory_used,
+            s.error_message, s.passed_cases, s.total_cases,
+            s.judge_detail, s.create_time,
+            l.level_name,
+            CASE s.status
+                WHEN 0 THEN '等待判题'
+                WHEN 1 THEN '判题中'
+                WHEN 2 THEN '通过'
+                WHEN 3 THEN '答案错误'
+                WHEN 4 THEN '运行错误'
+                WHEN 5 THEN '编译错误'
+                WHEN 6 THEN '超时'
+                WHEN 7 THEN '内存超限'
+                ELSE '未知状态'
+            END as status_text
+        FROM program_submission s
+        LEFT JOIN program_level l ON s.level_id = l.id
+        WHERE s.user_id = #{userId}
+        <if test="levelId != null">
+            AND s.level_id = #{levelId}
+        </if>
+        <if test="status != null">
+            AND s.status = #{status}
+        </if>
+        ORDER BY s.create_time DESC
+    </select>
+
+    <!-- 分页查询所有提交记录(管理员) -->
+    <select id="selectSubmissionPage" resultMap="ProgramSubmissionVOResult">
+        SELECT
+            s.id, s.level_id, s.user_id, s.username, s.language,
+            s.code, s.status, s.score, s.runtime, s.memory_used,
+            s.error_message, s.passed_cases, s.total_cases,
+            s.judge_detail, s.create_time,
+            l.level_name,
+            CASE s.status
+                WHEN 0 THEN '等待判题'
+                WHEN 1 THEN '判题中'
+                WHEN 2 THEN '通过'
+                WHEN 3 THEN '答案错误'
+                WHEN 4 THEN '运行错误'
+                WHEN 5 THEN '编译错误'
+                WHEN 6 THEN '超时'
+                WHEN 7 THEN '内存超限'
+                ELSE '未知状态'
+            END as status_text
+        FROM program_submission s
+        LEFT JOIN program_level l ON s.level_id = l.id
+        WHERE 1=1
+        <if test="username != null and username != ''">
+            AND s.username LIKE CONCAT('%', #{username}, '%')
+        </if>
+        <if test="levelId != null">
+            AND s.level_id = #{levelId}
+        </if>
+        <if test="status != null">
+            AND s.status = #{status}
+        </if>
+        ORDER BY s.create_time DESC
+    </select>
+
+    <!-- 查询用户在某关卡的最新提交 -->
+    <select id="selectLatestSubmission" resultMap="ProgramSubmissionResult">
+        SELECT
+            id, level_id, user_id, username, language, code,
+            status, score, runtime, memory_used, error_message,
+            passed_cases, total_cases, judge_detail,
+            create_by, create_time, last_update_by, last_update_time
+        FROM program_submission
+        WHERE user_id = #{userId} AND level_id = #{levelId}
+        ORDER BY create_time DESC
+        LIMIT 1
+    </select>
+
+</mapper>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddcourse.mapper.EduClassStudentScoreMapper">
+
+    <resultMap id="ScoreVOResult" type="com.workorder.dddcourse.domain.vo.EduClassStudentScoreVO">
+        <result property="userId" column="user_id"/>
+        <!-- TODO: 数据库表中暂时没有 student_no 字段 -->
+        <!-- <result property="studentNo" column="student_no"/> -->
+        <result property="userName" column="user_name"/>
+        <result property="deptName" column="dept_name"/>
+        <result property="levelId" column="level_id"/>
+        <result property="levelName" column="level_name"/>
+        <result property="bestScore" column="best_score"/>
+        <result property="avgScore" column="avg_score"/>
+        <result property="submitCount" column="submit_count"/>
+        <result property="finalScore" column="final_score"/>
+        <result property="lastSubmitTime" column="last_submit_time"/>
+    </resultMap>
+
+    <!-- 班级关卡成绩分页 -->
+    <select id="selectScorePage" resultMap="ScoreVOResult">
+        SELECT
+            u.id AS user_id,
+            -- u.student_no,
+            u.name AS user_name,
+            d.name AS dept_name,
+            l.id AS level_id,
+            l.level_name,
+            s.best_score,
+            s.avg_score,
+            s.submit_count,
+            s.final_score,
+            s.last_submit_time
+        FROM edu_class_student cs
+        INNER JOIN sys_user u ON cs.user_id = u.id AND u.del_flag = 0
+        LEFT JOIN sys_dept d ON u.dept_id = d.id AND d.del_flag = 0
+        LEFT JOIN edu_class_student_score s ON s.class_id = cs.class_id AND s.user_id = cs.user_id
+        LEFT JOIN program_level l ON l.id = s.level_id
+        WHERE cs.class_id = #{classId}
+          AND cs.del_flag = 0
+        <if test="levelId != null">
+            AND s.level_id = #{levelId}
+        </if>
+        <if test="userName != null and userName != ''">
+            AND (u.name LIKE CONCAT('%', #{userName}, '%') OR u.nick_name LIKE CONCAT('%', #{userName}, '%'))
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 从 program_submission 聚合统计某用户在某关卡成绩 -->
+    <select id="aggregateUserLevel" resultType="com.workorder.dddcourse.domain.vo.ScoreAggregationResult">
+        SELECT
+            MAX(score) AS bestScore,
+            ROUND(AVG(score), 2) AS avgScore,
+            COUNT(*) AS submitCount,
+            MAX(create_time) AS lastSubmitTime
+        FROM program_submission
+        WHERE user_id = #{userId} AND level_id = #{levelId}
+    </select>
+
+</mapper>

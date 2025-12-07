@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddframework.mapper.SysUserMapper">
+
+    <resultMap id="SysUserResult" type="com.workorder.dddframework.domain.entity.SysUser">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="avatar" column="avatar"/>
+        <result property="password" column="password"/>
+        <result property="email" column="email"/>
+        <result property="mobile" column="mobile"/>
+        <!-- TODO: 数据库表中暂时没有 student_no 字段 -->
+        <!-- <result property="studentNo" column="student_no"/> -->
+        <result property="status" column="status"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="lastUpdateBy" column="last_update_by"/>
+        <result property="lastUpdateTime" column="last_update_time"/>
+        <result property="delFlag" column="del_flag"/>
+        <!-- 部门信息 -->
+        <result property="deptName" column="dept_name"/>
+    </resultMap>
+
+    <!-- 查询用户分页列表（包含部门信息） -->
+    <select id="selectUserPage" resultMap="SysUserResult">
+        SELECT
+        u.id,
+        u.name,
+        u.nick_name,
+        u.avatar,
+        u.password,
+        u.email,
+        u.mobile,
+        -- u.student_no,
+        u.status,
+        u.dept_id,
+        u.create_by,
+        u.create_time,
+        u.last_update_by,
+        u.last_update_time,
+        u.del_flag,
+        d.name as dept_name
+        FROM sys_user u
+        LEFT JOIN sys_dept d ON u.dept_id = d.id AND d.del_flag = 0
+        WHERE u.del_flag = 0
+        <if test="userName != null and userName != ''">
+            AND (u.name LIKE CONCAT('%', #{userName}, '%') OR u.nick_name LIKE CONCAT('%', #{userName}, '%'))
+        </if>
+        <if test="deptId != null">
+            AND u.dept_id = #{deptId}
+        </if>
+        <if test="status != null">
+            AND u.status = #{status}
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 根据ID查询用户（包含部门信息） -->
+    <select id="selectUserWithDeptById" resultMap="SysUserResult">
+        SELECT
+            u.id,
+            u.name,
+            u.nick_name,
+            u.avatar,
+            u.password,
+            u.email,
+            u.mobile,
+        -- u.student_no,
+            u.status,
+            u.dept_id,
+            u.create_by,
+            u.create_time,
+            u.last_update_by,
+            u.last_update_time,
+            u.del_flag,
+            d.name as dept_name
+        FROM sys_user u
+                 LEFT JOIN sys_dept d ON u.dept_id = d.id AND d.del_flag = 0
+        WHERE u.id = #{userId} AND u.del_flag = 0
+    </select>
+
+    <!-- 根据用户名查询用户（包含部门信息） -->
+    <select id="selectUserWithDeptByName" resultMap="SysUserResult">
+        SELECT
+            u.id,
+            u.name,
+            u.nick_name,
+            u.avatar,
+            u.password,
+            u.email,
+            u.mobile,
+        -- u.student_no,
+            u.status,
+            u.dept_id,
+            u.create_by,
+            u.create_time,
+            u.last_update_by,
+            u.last_update_time,
+            u.del_flag,
+            d.name as dept_name
+        FROM sys_user u
+                 LEFT JOIN sys_dept d ON u.dept_id = d.id AND d.del_flag = 0
+        WHERE u.name = #{userName} AND u.del_flag = 0
+    </select>
+
+</mapper>

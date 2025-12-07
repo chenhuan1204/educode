@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.workorder.dddcourse.mapper.ProgramRankingMapper">
+
+    <resultMap id="ProgramRankingResult" type="com.workorder.dddcourse.domain.entity.ProgramRanking">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="totalScore" column="total_score"/>
+        <result property="passedLevels" column="passed_levels"/>
+        <result property="totalSubmissions" column="total_submissions"/>
+        <result property="passRate" column="pass_rate"/>
+        <result property="rankNo" column="rank_no"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="lastUpdateBy" column="last_update_by"/>
+        <result property="lastUpdateTime" column="last_update_time"/>
+    </resultMap>
+
+    <!-- 分页查询排行榜 -->
+    <select id="selectRankingPage" resultMap="ProgramRankingResult">
+        SELECT
+            id, user_id, username, real_name, total_score,
+            passed_levels, total_submissions, pass_rate, rank_no,
+            create_by, create_time, last_update_by, last_update_time
+        FROM program_ranking
+        WHERE 1=1
+        <if test="username != null and username != ''">
+            AND (username LIKE CONCAT('%', #{username}, '%')
+                OR real_name LIKE CONCAT('%', #{username}, '%'))
+        </if>
+        ORDER BY rank_no ASC
+    </select>
+
+    <!-- 查询Top N排行榜 -->
+    <select id="selectTopRankings" resultMap="ProgramRankingResult">
+        SELECT
+            id, user_id, username, real_name, total_score,
+            passed_levels, total_submissions, pass_rate, rank_no,
+            create_by, create_time, last_update_by, last_update_time
+        FROM program_ranking
+        ORDER BY rank_no ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 刷新排行榜(重新计算所有用户的积分和排名) -->
+    <update id="refreshRanking">
+        REPLACE INTO program_ranking (user_id, username, real_name, total_score, passed_levels, total_submissions, pass_rate, rank_no, create_time, last_update_time)
+        SELECT
+            t.user_id,
+            t.username,
+            u.name as real_name,
+            COALESCE(t.total_score, 0) as total_score,
+            COALESCE(t.passed_levels, 0) as passed_levels,
+            COALESCE(t.total_submissions, 0) as total_submissions,
+            CASE
+                WHEN COALESCE(t.total_submissions, 0) > 0
+                THEN ROUND(COALESCE(t.passed_levels, 0) * 100.0 / COALESCE(t.total_submissions, 0), 2)
+                ELSE 0
+            END as pass_rate,
+            ROW_NUMBER() OVER (ORDER BY COALESCE(t.total_score, 0) DESC, COALESCE(t.passed_levels, 0) DESC) as rank_no,
+            NOW() as create_time,
+            NOW() as last_update_time
+        FROM (
+            SELECT
+                p.user_id,
+                p.username,
+                SUM(p.best_score) as total_score,
+                SUM(CASE WHEN p.is_passed = 1 THEN 1 ELSE 0 END) as passed_levels,
+                COUNT(DISTINCT p.level_id) as total_submissions
+            FROM program_progress p
+            GROUP BY p.user_id, p.username
+        ) t
+        LEFT JOIN sys_user u ON t.user_id = u.id
+    </update>
+
+    <!-- 更新用户排行榜数据 -->
+    <update id="updateUserRanking">
+        REPLACE INTO program_ranking (user_id, username, real_name, total_score, passed_levels, total_submissions, pass_rate, rank_no, create_time, last_update_time)
+        SELECT
+            t.user_id,
+            t.username,
+            u.name as real_name,
+            COALESCE(t.total_score, 0) as total_score,
+            COALESCE(t.passed_levels, 0) as passed_levels,
+            COALESCE(t.total_submissions, 0) as total_submissions,
+            CASE
+                WHEN COALESCE(t.total_submissions, 0) > 0
+                THEN ROUND(COALESCE(t.passed_levels, 0) * 100.0 / COALESCE(t.total_submissions, 0), 2)
+                ELSE 0
+            END as pass_rate,
+            (
+                SELECT COUNT(*) + 1
+                FROM program_ranking r
+                WHERE r.total_score > COALESCE(t.total_score, 0)
+                   OR (r.total_score = COALESCE(t.total_score, 0) AND r.passed_levels > COALESCE(t.passed_levels, 0))
+            ) as rank_no,
+            NOW() as create_time,
+            NOW() as last_update_time
+        FROM (
+            SELECT
+                p.user_id,
+                p.username,
+                SUM(p.best_score) as total_score,
+                SUM(CASE WHEN p.is_passed = 1 THEN 1 ELSE 0 END) as passed_levels,
+                COUNT(DISTINCT p.level_id) as total_submissions
+            FROM program_progress p
+            WHERE p.user_id = #{userId}
+            GROUP BY p.user_id, p.username
+        ) t
+        LEFT JOIN sys_user u ON t.user_id = u.id
+    </update>
+
+</mapper>
